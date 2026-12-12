@@ -11,6 +11,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 ### Security
 
 - DOMPurify, which ships inside `@logseq/libs`, raised to 3.5.1 (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j). Test tools updated too (happy-dom 21, ws 8.23); they are not in the release zip.
+- Export puts only well-formed property names into its database queries; a malformed one is skipped instead of changing the query.
+- Tweet heights are capped at 10000px, so a misbehaving embed can't stretch the page without end.
 
 ## [0.1.0] - 2026-10-18
 

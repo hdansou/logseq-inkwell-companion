@@ -3,8 +3,9 @@
 import type { Feature } from '../types'
 
 const ORIGIN = 'https://platform.twitter.com'
+const MAX_HEIGHT = 10000 // px; no real tweet comes near it
 
-/** The height (px) in a Twitter embed resize message, or null for any other message. */
+/** The height (px) in a Twitter embed resize message, capped at MAX_HEIGHT, or null for any other message. */
 export function parseResize(data: unknown): number | null {
   let msg = data
   if (typeof msg === 'string') {
@@ -18,7 +19,9 @@ export function parseResize(data: unknown): number | null {
     'twttr.embed'
   ]
   const height = embed?.method === 'twttr.private.resize' ? embed.params?.[0]?.height : undefined
-  return typeof height === 'number' && height > 0 ? Math.ceil(height) : null
+  return typeof height === 'number' && Number.isFinite(height) && height > 0
+    ? Math.min(Math.ceil(height), MAX_HEIGHT)
+    : null
 }
 
 export const tweetHeight: Feature = {

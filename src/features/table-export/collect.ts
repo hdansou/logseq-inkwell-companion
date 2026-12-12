@@ -24,6 +24,8 @@ export interface Table {
 const edn = (s: string) => JSON.stringify(s)
 const ground = (xs: (string | number)[]) => `[${xs.join(' ')}]`
 const uuidList = (uuids: string[]) => ground(uuids.map((u) => `#uuid ${edn(u)}`))
+/** A keyword as Logseq makes property idents (`:user.property/rating-x`): safe to put in a query unquoted. */
+const IDENT = /^:[\p{L}\p{N}_.*+!?<>=-]+(\/[\p{L}\p{N}_.*+!?<>=-]+)?$/u
 const REF_PULL = '[:db/id :block/uuid :block/title :logseq.property/value :block/journal-day]'
 
 /** The first column of each result row (the pulled entity). */
@@ -122,7 +124,7 @@ export async function collect(view: View, db: Db): Promise<Table> {
   else if (entity[':logseq.property.view/feature-type'] === 'class-objects') rows = await tagRows(db, entity)
   else throw new Unsupported('this kind of table')
 
-  const propKeys = [...new Set(rows.flatMap((r) => Object.keys(r).filter((k) => k.startsWith(':'))))]
+  const propKeys = [...new Set(rows.flatMap((r) => Object.keys(r).filter((k) => IDENT.test(k))))]
   const props = propKeys.length
     ? await pulled<Prop>(
         db,

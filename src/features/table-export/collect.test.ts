@@ -91,6 +91,29 @@ describe('table-export collect (database step, stubbed datascriptQuery)', () => 
     expect((await collect(view, makeDb(onlyDone))).uuids).toEqual(['r1'])
   })
 
+  it('only well-formed property idents go into the property query', async () => {
+    const queries: string[] = []
+    const db = makeDb(tagView)
+    const bad = ':x] [(ground 1) ?p'
+    const spy: Db = {
+      ...db,
+      q: (query) => {
+        queries.push(query)
+        return db.q(query)
+      },
+    }
+    const row = rowsByTag[210]?.[0] as Ent
+    row[bad] = 'v'
+    try {
+      await collect(view, spy)
+    } finally {
+      delete row[bad]
+    }
+    const propQuery = queries.find((q) => q.includes('pull ?p')) ?? ''
+    expect(propQuery).toContain(RATING)
+    expect(propQuery).not.toContain(bad)
+  })
+
   it('other kinds of tables (All pages, references) are refused', async () => {
     const entity: Ent = { id: 99, uuid: 'v1', ':logseq.property.view/feature-type': 'all-pages' }
     await expect(collect(view, makeDb(entity))).rejects.toBeInstanceOf(Unsupported)

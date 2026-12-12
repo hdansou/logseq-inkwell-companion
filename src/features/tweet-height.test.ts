@@ -16,6 +16,12 @@ describe('tweet-height parseResize', () => {
     expect(parseResize(JSON.parse(resize(832.2)))).toBe(833)
   })
 
+  it('caps the height at 10000px, so a runaway embed cannot stretch the page without end', () => {
+    expect(parseResize(resize(10000))).toBe(10000)
+    expect(parseResize(resize(1e9))).toBe(10000)
+    expect(parseResize(resize(Number.POSITIVE_INFINITY))).toBeNull()
+  })
+
   it('ignores other twttr.embed methods, bad heights and unrelated data', () => {
     const initialized = JSON.stringify({ 'twttr.embed': { method: 'twttr.private.initialized', params: [{}] } })
     for (const data of [initialized, resize(0), resize(-5), resize('tall'), 'not json', null, undefined, 42, {}]) {
