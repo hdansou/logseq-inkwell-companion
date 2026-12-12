@@ -4,7 +4,6 @@
   "author": "Danzu",
   "repo": "hdansou/logseq-inkwell-companion",
   "icon": "icon.png",
-  "web": true,
   "supportsDB": true,
   "supportsDBOnly": true,
   "effect": true

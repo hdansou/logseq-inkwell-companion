@@ -21,7 +21,7 @@ The plugin sends nothing anywhere and keeps no data of its own beyond its switch
 
 ## Compatibility
 
-Logseq DB graphs (2.0.x), desktop; checked on 2.0.2. The web app is not tested yet. Not on iOS, which does not load plugins; the Inkwell theme's CSS fallbacks apply there.
+Logseq DB graphs (2.0.x), desktop only; checked on 2.0.2. Not the web app (app.logseq.com): it loads plugins from another origin, where the features can't reach Logseq's page, so the marketplace there doesn't list it. Not on iOS, which does not load plugins; the Inkwell theme's CSS fallbacks apply there.
 
 ## Develop
 

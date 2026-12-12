@@ -26,6 +26,12 @@ describe('plugin package', () => {
     expect(manifest.effect).toBe(true)
   })
 
+  it('the manifest does not claim web: the web app loads plugins cross-origin, where reading its page fails', () => {
+    // Tested on app.logseq.com 2026-12-12: startup threw SecurityError on parent.document. Without web: true the
+    // web marketplace hides an effect plugin (frontend.handler.plugin/load-marketplace-plugins).
+    expect(manifest).not.toHaveProperty('web')
+  })
+
   it('every feature has an id, title, description, category and start()', () => {
     for (const f of features) {
       for (const k of ['id', 'title', 'description', 'category'] as const) expect(f[k], `${f.id}: ${k}`).toBeTruthy()
