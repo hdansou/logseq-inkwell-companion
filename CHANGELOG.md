@@ -2,11 +2,15 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-12
 
 ### Changed
 
 - Rewritten in TypeScript (Vite build, Vitest, Biome), following the owner's plugin standards; behaviour unchanged. Logseq now loads `dist/index.html`, and `@logseq/libs` is bundled instead of fetched from jsDelivr, so the plugin makes no network requests.
+
+### Security
+
+- DOMPurify, which ships inside `@logseq/libs`, raised to 3.5.1 (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j). Test tools updated too (happy-dom 21, ws 8.23); they are not in the release zip.
 
 ## [0.1.0] - 2026-10-18
 

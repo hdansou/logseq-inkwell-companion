@@ -1,6 +1,6 @@
 {
   "name": "logseq-inkwell-companion",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Fixes for Logseq DB graphs that CSS alone can't make: export tag and query tables to CSV or JSON, fit embedded tweets. Each fix has its own switch. Works with any theme.",
   "author": "Danzu",
   "license": "MIT",
@@ -51,13 +51,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.15",
-    "happy-dom": "^20.14.5",
+    "happy-dom": "^21.0.4",
     "typescript": "^5.6.0",
     "vite": "^7.3.6",
     "vitest": "^4.1.11"
   },
   "overrides": {
-    "dompurify": "^3.4.16",
+    "dompurify": "^3.5.1",
     "lodash-es": "^4.18.1"
   }
 }
