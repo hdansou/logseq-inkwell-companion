@@ -1,4 +1,4 @@
-// Adds an Export button to tag and query tables: CSV, JSON, or copy for a spreadsheet. Core only copies a view as EDN.
+// Adds an Export button to tag, All pages and query tables: CSV, JSON, or copy for a spreadsheet. Core only copies a view as EDN.
 // A table renders only the rows on screen, so rows come from the database: the tag's objects (tags that extend it
 // included) or the query's results, with the view's filters, search and sort applied the way core applies them.
 // Columns come from the header on screen (order and hidden columns as shown). The export stops when its row count
@@ -47,6 +47,8 @@ const FORMATS: Format[] = [
     build: (t) => toTsv(t.header, t.rows),
   },
 ]
+
+const EXPORTABLE = new Set(['class-objects', 'all-pages'])
 
 function start(host: Host, sdk: Sdk): () => void {
   const doc = host.document
@@ -176,14 +178,14 @@ function start(host: Host, sdk: Sdk): () => void {
     menu.querySelector('button')?.focus()
   }
 
-  // view uuid -> exportable? (tag tables and query tables are; All pages, references are not yet)
+  // view uuid -> exportable? (tag, All pages and query tables are; references are not yet)
   const supported = new Map<string, boolean>()
   const checking = new WeakSet<Element>()
   const isSupported = async (view: View) => {
     if (view.kind === 'query') return true
     if (!supported.has(view.uuid)) {
       const entity = await pullByUuid(sdk.db, view.uuid).catch(() => undefined)
-      supported.set(view.uuid, entity?.[':logseq.property.view/feature-type'] === 'class-objects')
+      supported.set(view.uuid, EXPORTABLE.has(String(entity?.[':logseq.property.view/feature-type'])))
     }
     return supported.get(view.uuid) === true
   }
@@ -248,7 +250,7 @@ export const tableExport: Feature = {
   id: 'tableExport',
   title: 'Export tables',
   description:
-    'Adds an Export button to tag and query tables: download CSV or JSON, or copy the rows for a spreadsheet.',
+    'Adds an Export button to tag, All pages and query tables: download CSV or JSON, or copy the rows for a spreadsheet.',
   category: 'Tables',
   options: FORMATS.map((f) => ({ key: f.key, label: f.option })),
   start,

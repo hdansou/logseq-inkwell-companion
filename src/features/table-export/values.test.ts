@@ -9,6 +9,16 @@ describe('table-export values', () => {
     expect(resolve({ id: 30 }, 'number', refs)).toBe(5)
   })
 
+  it('tags leave out the built-in tags core hides in values: Page, Root, Asset', () => {
+    const tags = new Map<number, Ent>([
+      [4, { id: 4, title: 'Page', ident: ':logseq.class/Page' }],
+      [5, { id: 5, title: 'Asset', ident: ':logseq.class/Asset' }],
+      [167, { id: 167, title: 'Journal', ident: ':logseq.class/Journal' }],
+      [204, { id: 204, title: 'Book', ident: ':user.class/Book-x' }],
+    ])
+    expect(resolve([{ id: 4 }, { id: 204 }, { id: 5 }, { id: 167 }], 'class', tags)).toEqual(['Book', 'Journal'])
+  })
+
   it('many values stay an array; datetimes become ISO; plain values pass through', () => {
     expect(resolve([{ id: 40 }, { id: 41 }], 'node', refs)).toEqual(['Fiction', 'Classic'])
     expect(resolve(1772450000000, 'datetime', refs)).toBe(new Date(1772450000000).toISOString())
@@ -115,6 +125,18 @@ describe('table-export sorting', () => {
     expect(titles(sortRows(many, [{ id: FINISHED, 'asc?': true }], ctx)).slice(0, 2)).toEqual(['W', 'Z'])
   })
 
+  it('ties by entity id in the direction of the first sort, for tag and All pages tables (core 2.0.4)', () => {
+    const tied: Ent[] = [
+      { id: 7, title: 'P', 'updated-at': 1 },
+      { id: 9, title: 'Q', 'updated-at': 1 },
+      { id: 8, title: 'R', 'updated-at': 2 },
+    ]
+    expect(titles(sortRows(tied, undefined, ctx, 'eid'))).toEqual(['R', 'Q', 'P'])
+    expect(titles(sortRows(tied, [{ id: 'updated-at', 'asc?': true }], ctx, 'eid'))).toEqual(['P', 'Q', 'R'])
+    // Query tables keep the order they got the rows in
+    expect(titles(sortRows(tied, undefined, ctx))).toEqual(['R', 'P', 'Q'])
+  })
+
   it('no sorting means core default: newest update first', () => {
     expect(titles(sortRows(rows, undefined, ctx))).toEqual(['A', 'B', 'C'])
   })
@@ -128,6 +150,13 @@ describe('table-export columns', () => {
       { title: 'Name', key: 'title', type: 'string' },
       { title: 'Rating', key: RATING, type: 'number' },
       { title: 'Created At', key: 'created-at', type: 'datetime' },
+    ])
+  })
+
+  it('the All pages columns: Page name is the title, Backlinks the computed count', () => {
+    expect(mapColumns(['Page name', 'Backlinks'], [])).toEqual([
+      { title: 'Page name', key: 'title', type: 'string' },
+      { title: 'Backlinks', key: 'refs-count', type: 'number' },
     ])
   })
 

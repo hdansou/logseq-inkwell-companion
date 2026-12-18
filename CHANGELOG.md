@@ -2,6 +2,17 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Export tables: the All pages table gets the Export button too, with its Backlinks counts. They are counted the way core counts them (aliases included; refs from hidden or recycled blocks, from the page itself or from its own views left out), so they can differ from a count the table has not refreshed yet.
+
+### Fixed
+
+- Export tables: rows that tie on the sort (say, the same updated-at) come out in the table's order on tag tables and All pages (by entity id, in the sort's direction) rather than the reverse.
+- Export tables: the Tags column leaves out #Page (and #Root, #Asset) as the table does.
+
 ## [0.1.1] - 2026-12-12
 
 ### Changed

@@ -43,6 +43,8 @@ export interface Column {
 // Header titles of columns that are not properties on the row (English UI; other languages are not matched yet)
 const BUILT_IN: Record<string, [key: string, type: string]> = {
   name: ['title', 'string'],
+  'page name': ['title', 'string'],
+  backlinks: ['refs-count', 'number'],
   tags: ['tags', 'class'],
   'created at': ['created-at', 'datetime'],
   'updated at': ['updated-at', 'datetime'],
@@ -65,9 +67,17 @@ export function refContent(e: Ent): string | number | null {
 }
 
 /** A row's value for one column, ready for output: text, number, boolean, or an array of them (many values). */
+// Built-in tags core leaves out of property values (`hidden-tags`), e.g. every page's #Page
+const HIDDEN_TAGS = new Set([':logseq.class/Page', ':logseq.class/Root', ':logseq.class/Asset'])
+const hiddenTag = (v: unknown, refs: Map<number, Ent>) => isRef(v) && HIDDEN_TAGS.has(String(refs.get(v.id)?.ident))
+
 export function resolve(raw: unknown, type: string | undefined, refs: Map<number, Ent>): Out {
   if (raw == null) return null
-  if (Array.isArray(raw)) return raw.map((v) => resolve(v, type, refs)).filter((v) => v != null)
+  if (Array.isArray(raw))
+    return raw
+      .filter((v) => type !== 'class' || !hiddenTag(v, refs))
+      .map((v) => resolve(v, type, refs))
+      .filter((v) => v != null)
   if (isRef(raw)) {
     const e = refs.get(raw.id)
     return e ? refContent(e) : null
@@ -193,8 +203,13 @@ function compare(a: unknown, b: unknown, asc: boolean): number {
 }
 
 /** Rows sorted by the view's sorting (or core's default, newest update first); ties keep their order. */
-export function sortRows(rows: Ent[], sorting: Sorting[] | undefined, ctx: Ctx): Ent[] {
+/**
+ * Rows in the view's order. Ties keep the order the rows came in, or with `tie: 'eid'` go by entity id in the
+ * direction of the first sort, as core 2.0.4 orders tag and All pages tables (`sort-eids-by-sorting`).
+ */
+export function sortRows(rows: Ent[], sorting: Sorting[] | undefined, ctx: Ctx, tie?: 'eid'): Ent[] {
   const keys = sorting?.length ? sorting : DEFAULT_SORTING
+  const asc = keys[0]?.['asc?'] ?? false
   return rows
     .map((row, i) => ({ row, i, vs: keys.map((k) => sortValue(row[k.id], k.id, ctx)) }))
     .sort((a, b) => {
@@ -202,6 +217,7 @@ export function sortRows(rows: Ent[], sorting: Sorting[] | undefined, ctx: Ctx):
         const c = compare(a.vs[k], b.vs[k], key['asc?'])
         if (c) return c
       }
+      if (tie === 'eid') return asc ? a.row.id - b.row.id : b.row.id - a.row.id
       return a.i - b.i
     })
     .map((x) => x.row)

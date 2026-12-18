@@ -60,9 +60,14 @@ describe('table-export button and menu', () => {
     expect(button()).not.toBeNull()
   })
 
-  it('adds none to other tables (All pages, references)', async () => {
+  it('adds one to the All pages table', async () => {
+    await start(TAG_TABLE, { id: 99, uuid: 'v1', ':logseq.property.view/feature-type': 'all-pages' })
+    expect(button()).not.toBeNull()
+  })
+
+  it('adds none to other tables (references)', async () => {
     document.body.innerHTML = TAG_TABLE
-    const q = vi.fn(async () => [[{ id: 99, ':logseq.property.view/feature-type': 'all-pages' }]])
+    const q = vi.fn(async () => [[{ id: 99, ':logseq.property.view/feature-type': 'linked-references' }]])
     stop = tableExport.start(window as Host, { settings: () => settings, showMsg: vi.fn(), db: { ...fakeDb(view), q } })
     await vi.waitFor(() => expect(q).toHaveBeenCalled())
     await new Promise((r) => setTimeout(r, 20))

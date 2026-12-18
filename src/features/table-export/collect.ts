@@ -26,7 +26,7 @@ const ground = (xs: (string | number)[]) => `[${xs.join(' ')}]`
 const uuidList = (uuids: string[]) => ground(uuids.map((u) => `#uuid ${edn(u)}`))
 /** A keyword as Logseq makes property idents (`:user.property/rating-x`): safe to put in a query unquoted. */
 const IDENT = /^:[\p{L}\p{N}_.*+!?<>=-]+(\/[\p{L}\p{N}_.*+!?<>=-]+)?$/u
-const REF_PULL = '[:db/id :block/uuid :block/title :logseq.property/value :block/journal-day]'
+const REF_PULL = '[:db/id :db/ident :block/uuid :block/title :logseq.property/value :block/journal-day]'
 
 /** The first column of each result row (the pulled entity). */
 async function pulled<T = Ent>(db: Db, query: string): Promise<T[]> {
@@ -80,6 +80,85 @@ async function tagRows(db: Db, view: Ent): Promise<Ent[]> {
   return rows.sort((a, b) => a.id - b.id)
 }
 
+const ids = (refs: unknown): number[] =>
+  (Array.isArray(refs) ? refs : refs ? [refs] : []).map((r) => (r as { id: number }).id)
+const pairs = async <K = number>(db: Db, query: string) => ((await db.q(query)) ?? []) as [K, number][]
+
+/** Hidden or recycled entities and everything under them (core's `get-exclude-page-ids`, `hidden-eid-pred`). */
+async function hiddenIds(db: Db): Promise<Set<number>> {
+  const roots = ((await db.q(
+    '[:find ?e :where (or [?e :logseq.property/hide? true] [?e :logseq.property/deleted-at _])]',
+  )) ?? []) as [number][]
+  const hidden = new Set(roots.map(([e]) => e))
+  for (let level = [...hidden]; level.length; ) {
+    const found = ((await db.q(`[:find ?c :where [(ground ${ground(level)}) [?p ...]] [?c :block/parent ?p]]`)) ??
+      []) as [number][]
+    level = found.map(([c]) => c).filter((c) => !hidden.has(c))
+    for (const c of level) hidden.add(c)
+  }
+  return hidden
+}
+
+/**
+ * The All pages table's rows (core `get-entities-for-all-pages`): every page with a name except built-ins, property
+ * pages, and hidden or recycled pages and pages under them. Each row gets `refs-count`, the Backlinks column.
+ */
+async function allPagesRows(db: Db): Promise<Ent[]> {
+  const classes = new Map(
+    await pairs<string>(
+      db,
+      '[:find ?i ?e :where [?e :db/ident ?i] [(contains? #{:logseq.class/Property :logseq.class/Tag} ?i)]]',
+    ),
+  )
+  const isA = (e: Ent, cls: string) => ids(e.tags).includes(classes.get(cls) ?? Number.NaN)
+  const hidden = await hiddenIds(db)
+  const pages = (await pulled(db, '[:find (pull ?p [*]) :where [?p :block/name]]')).filter(
+    (p) => !hidden.has(p.id) && !p[':logseq.property/built-in?'] && !isA(p, ':logseq.class/Property'),
+  )
+  const refsCount = await backlinks(db, pages, hidden)
+  // Tag pages show 0: core skips counting them (the worker's `block-refs-count`)
+  for (const p of pages) p['refs-count'] = isA(p, ':logseq.class/Tag') ? 0 : (refsCount.get(p.id) ?? 0)
+  return pages
+}
+
+/**
+ * Backlinks per page, as core's `get-block-refs-count`: refs to the page and to each of its aliases (a block that
+ * names both counts twice), without refs from the page or its aliases themselves, from hidden or recycled blocks, or
+ * from the page's own views.
+ */
+async function backlinks(db: Db, pages: Ent[], hidden: Set<number>): Promise<Map<number, number>> {
+  const refs = await pairs(db, '[:find ?b ?p :where [?p :block/name] [?b :block/refs ?p]]')
+  const pageOf = new Map(
+    await pairs(db, '[:find ?b ?pg :where [?p :block/name] [?b :block/refs ?p] [?b :block/page ?pg]]'),
+  )
+  const viewFor = new Map(
+    await pairs(db, '[:find ?b ?v :where [?p :block/name] [?b :block/refs ?p] [?b :logseq.property/view-for ?v]]'),
+  )
+  const refsTo = new Map<number, number[]>()
+  for (const [b, p] of refs) refsTo.set(p, [...(refsTo.get(p) ?? []), b])
+  const aliases = new Map<number, Set<number>>()
+  const link = (a: number, b: number) => aliases.set(a, (aliases.get(a) ?? new Set()).add(b))
+  for (const p of pages)
+    for (const a of ids(p.alias)) {
+      link(p.id, a)
+      link(a, p.id)
+    }
+  const counts = new Map<number, number>()
+  for (const p of pages) {
+    const own = new Set([p.id, ...(aliases.get(p.id) ?? [])])
+    let n = 0
+    for (const target of own)
+      for (const b of refsTo.get(target) ?? []) {
+        const pg = pageOf.get(b)
+        if (own.has(b) || (pg !== undefined && (own.has(pg) || hidden.has(pg))) || hidden.has(b)) continue
+        if (viewFor.get(b) === p.id) continue
+        n++
+      }
+    counts.set(p.id, n)
+  }
+  return counts
+}
+
 /** Every entity a cell, filter or sort can point at, fetched once. */
 async function context(db: Db, rows: Ent[], filters: Filters | undefined, props: Prop[]): Promise<Ctx> {
   const filterList = filters?.filters ?? []
@@ -115,13 +194,20 @@ async function context(db: Db, rows: Ent[], filters: Filters | undefined, props:
   }
 }
 
+const isBacklinks = (key: string | null) => key == null || key.endsWith('refs-count')
+/** Core drops filters on Backlinks (and with no property) before it filters (`view-resource-filters`). */
+const backlinkFiltersDropped = (f: Filters | undefined): Filters | undefined =>
+  f?.filters ? { ...f, filters: f.filters.filter(([key]) => !isBacklinks(key)) } : f
+
 /** Everything needed to export one view: the header on screen, and every row the table has, filtered and sorted. */
 export async function collect(view: View, db: Db): Promise<Table> {
   const entity = await pullByUuid(db, view.uuid)
   if (!entity) throw new Unsupported('this table (its view was not found)')
   let rows: Ent[]
+  const type = entity[':logseq.property.view/feature-type']
   if (view.kind === 'query') rows = await queryRows(db, entity)
-  else if (entity[':logseq.property.view/feature-type'] === 'class-objects') rows = await tagRows(db, entity)
+  else if (type === 'class-objects') rows = await tagRows(db, entity)
+  else if (type === 'all-pages') rows = await allPagesRows(db)
   else throw new Unsupported('this kind of table')
 
   const propKeys = [...new Set(rows.flatMap((r) => Object.keys(r).filter((k) => IDENT.test(k))))]
@@ -132,13 +218,16 @@ export async function collect(view: View, db: Db): Promise<Table> {
       )
     : []
   const columns = mapColumns(view.titles, props)
-  const filters = entity[':logseq.property.table/filters'] as Filters | undefined
+  const filters = backlinkFiltersDropped(entity[':logseq.property.table/filters'] as Filters | undefined)
   const ctx = await context(db, rows, filters, props)
-  const sorting = entity[':logseq.property.table/sorting'] as Sorting[] | undefined
+  const sorting = (entity[':logseq.property.table/sorting'] as Sorting[] | undefined)?.map((k) =>
+    isBacklinks(k.id) ? { ...k, id: 'refs-count' } : k,
+  )
   const kept = sortRows(
     rows.filter((r) => rowMatches(r, filters, view.search, ctx)),
     sorting,
     ctx,
+    view.kind === 'query' ? undefined : 'eid',
   )
   return {
     header: columns.map((c) => c.title),

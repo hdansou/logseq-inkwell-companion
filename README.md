@@ -6,7 +6,7 @@ Each fix is a separate feature with its own switch. All are on by default. Turn 
 
 | Feature | What it fixes |
 |---|---|
-| **Export tables** | Core can only copy a table view as EDN. This adds an Export button to tag and query tables: download CSV or JSON, or copy the rows for a spreadsheet (each format can be switched off). It exports every row, not just the ones on screen, with the view's columns, filters, search and sort. If its row count differs from the table's, it stops and says so rather than save something different. |
+| **Export tables** | Core can only copy a table view as EDN. This adds an Export button to tag tables, query tables and All pages (with its Backlinks counts): download CSV or JSON, or copy the rows for a spreadsheet (each format can be switched off). It exports every row, not just the ones on screen, with the view's columns, filters, search and sort. If its row count differs from the table's, it stops and says so rather than save something different. |
 | **Fit embedded tweets** | Core shows `{{twitter …}}` embeds in a 240px box you scroll inside. This sizes each embed to its tweet (the embed reports its own height). |
 
 ![The Export button on a tag table, with its menu open: Download CSV, Copy for spreadsheet](docs/screenshots/export-menu.png)
