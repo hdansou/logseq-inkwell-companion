@@ -1,7 +1,7 @@
 {
   "name": "logseq-inkwell-companion",
-  "version": "0.1.1",
-  "description": "Fixes for Logseq DB graphs that CSS alone can't make: export tag and query tables to CSV or JSON, fit embedded tweets. Each fix has its own switch. Works with any theme.",
+  "version": "0.2.0",
+  "description": "Fixes for Logseq DB graphs that CSS alone can't make: export tag, All pages and query tables to CSV or JSON, fit embedded tweets. Each fix has its own switch. Works with any theme.",
   "author": "Danzu",
   "license": "MIT",
   "repository": {

@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-18
 
 ### Added
 
@@ -12,6 +12,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 - Export tables: rows that tie on the sort (say, the same updated-at) come out in the table's order on tag tables and All pages (by entity id, in the sort's direction) rather than the reverse.
 - Export tables: the Tags column leaves out #Page (and #Root, #Asset) as the table does.
+
+### Changed
+
+- Plugin and marketplace descriptions name All pages among the tables Export works on.
+- Build tool vite raised to 7.3.8 (GHSA-p4f5-76q4-ffq7, a dev-server flaw); it is not in the release zip.
 
 ## [0.1.1] - 2026-12-12
 
